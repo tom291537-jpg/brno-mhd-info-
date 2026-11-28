@@ -1,0 +1,39 @@
+name: Brno MHD Info
+
+on:
+  schedule:
+    - cron: "5 5,6,18,19 * * *"
+  workflow_dispatch:
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Determine local time
+        id: slot
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+
+          hour = datetime.now(ZoneInfo("Europe/Prague")).hour
+          kind = "morning" if hour == 7 else "evening" if hour == 20 else ""
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"report_type={kind}\n")
+          PY
+
+      - name: Send Discord message
+        if: steps.slot.outputs.report_type != ''
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPORT_TYPE: ${{ steps.slot.outputs.report_type }}
+        run: python main.py
