@@ -1,0 +1,35 @@
+
+name: Brno MHD Info
+
+on:
+  schedule:
+    - cron: "5 6 * * *"
+    - cron: "5 19 * * *"
+  workflow_dispatch:
+
+jobs:
+  morning:
+    if: github.event.schedule == '5 6 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python main.py
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPORT_TYPE: morning
+
+  evening:
+    if: github.event.schedule == '5 19 * * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python main.py
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          REPORT_TYPE: evening
